@@ -14,8 +14,9 @@ const clr=()=>{un.forEach(f=>f());un=[]};
 const poll=(f,ms)=>{f();const i=setInterval(f,ms);un.push(()=>clearInterval(i))};
 const J=t=>JSON.stringify(t).replace(/'/g,'&#39;');
 async function cfg(){const{data}=await sb.from('settings').select('*').eq('id',1).maybeSingle();if(data){pay=data;price=data.price}}
+function setDir(d){dir=d;home()}
 async function home(){clr();await cfg();
-app.innerHTML=`<div class=tabs><button class="${dir=='أبوحمد'?'on':''}" onclick="dir='أبوحمد';home()">أبوحمد إلى عطبرة</button><button class="${dir=='عطبرة'?'on':''}" onclick="dir='عطبرة';home()">عطبرة إلى أبوحمد</button></div><div id=l class=msg>جارٍ التحميل…</div>`;
+app.innerHTML=`<div class=tabs><button class="${dir=='أبوحمد'?'on':''}" onclick="setDir('أبوحمد')">أبوحمد إلى عطبرة</button><button class="${dir=='عطبرة'?'on':''}" onclick="setDir('عطبرة')">عطبرة إلى أبوحمد</button></div><div id=l class=msg>جارٍ التحميل…</div>`;
 poll(async()=>{const{data,error}=await sb.from('trips').select('*').eq('from_city',dir).gte('ts',nowIso()).order('ts');const l=document.getElementById('l');if(l&&error){l.className='msg';l.textContent='تعذر التحميل: '+error.message;return}if(!l||!data)return;l.className='';
 l.innerHTML=data.length?data.map(t=>`<div class=card><div class=row><b>${esc(show(t.ts))}</b><span>${fmt(price)} جنيه</span></div><div class=row><span>${esc(t.from_city)} إلى ${esc(t.to_city)}</span><button class=btn onclick='seats(${J(t)})'>اختيار المقعد</button></div></div>`).join(''):'<div class=msg>لا توجد رحلات قادمة في هذا الاتجاه</div>'},10000)}
 function seats(t){clr();let sel=null,tk=new Set(),key=null;
@@ -25,7 +26,7 @@ window.pick=i=>{sel=i;draw()};window.goPay=()=>pform(t,sel);
 poll(async()=>{const{data}=await sb.from('taken_seats').select('seat').eq('trip_id',t.id);if(!data)return;const k=data.map(x=>x.seat).sort().join();if(k===key)return;key=k;tk=new Set(data.map(x=>x.seat));if(sel&&tk.has(sel))sel=null;draw()},4000)}
 function pform(t,s){clr();app.innerHTML=`<button class="btn l" onclick='seats(${J(t)})'>رجوع</button><h3>المقعد ${s} — ${fmt(price)} جنيه</h3>
 <div class=pay>حوّل <b>${fmt(price)}</b> جنيه عبر ${esc(pay.bank_name||'بنكك')}<br>رقم الحساب: <b>${esc(pay.account||'—')}</b><br>الاسم: ${esc(pay.acc_name||'—')}</div>
-<label>اسمك</label><input id=n><label>رقم هاتفك</label><input id=p type=tel><label>صورة إشعار التحويل</label><input id=f type=file accept="image/*">
+<label>اسم المسافر</label><input id=n><label>رقم هاتفك</label><input id=p type=tel><label>صورة إشعار التحويل</label><input id=f type=file accept="image/*">
 <button class="btn g" id=go style="width:100%" onclick="send()">إرسال الحجز</button><p id=e style="color:var(--bad)"></p>`;
 window.send=async()=>{const n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.trim(),f=document.getElementById('f').files[0],e=document.getElementById('e');
 if(!n||!p||!f){e.textContent='اكتب الاسم والهاتف وارفع صورة الإشعار';return}
@@ -39,9 +40,11 @@ const L={pending:'قيد المراجعة',approved:'مؤكدة',rejected:'مر�
 function ticket(id){clr();let last=null;poll(async()=>{const{data}=await sb.rpc('get_bookings',{p_ids:[id]});const b=data&&data[0];if(!data)return;
 if(!b){app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><div class=msg>التذكرة غير موجودة</div>';return}
 if(b.status===last)return;last=b.status;
-app.innerHTML=`<button class="btn l" onclick="home()">الرئيسية</button><div class=card style="margin-top:12px"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div><p>${esc(show(b.ts))}<br>المقعد: <b>${b.seat}</b><br>الاسم: ${esc(b.name)}<br>المبلغ: ${fmt(b.price)} جنيه</p>${b.status=='pending'?'<small>سيتم تأكيد حجزك بعد مراجعة الإشعار</small>':''}${b.status=='rejected'?'<small>تم رفض الحجز. تواصل معنا أو احجز من جديد</small>':''}</div>`},6000)}
+app.innerHTML=`<button class="btn l" onclick="home()">حجز جديد</button><div class=card style="margin-top:12px"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div><p>رقم التذكرة: <b>#${b.id.slice(0,6).toUpperCase()}</b><br>${esc(show(b.ts))}<br>المقعد: <b>${b.seat}</b><br>الاسم: ${esc(b.name)}<br>المبلغ: ${fmt(b.price)} جنيه</p>${b.status=='pending'?'<small>سيتم تأكيد حجزك بعد مراجعة الإشعار</small>':''}<div style="margin-top:10px"><button class=btn onclick="shareT('${id}')">مشاركة التذكرة</button></div>${b.status=='rejected'?'<small>تم رفض الحجز. تواصل معنا أو احجز من جديد</small>':''}</div>`},6000)}
 async function mine(){clr();const a=JSON.parse(localStorage.tix||'[]');app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><h3>تذاكري</h3><div id=m class=msg>جارٍ التحميل…</div>';
 const{data}=a.length?await sb.rpc('get_bookings',{p_ids:a}):{data:[]};const m=document.getElementById('m');m.className='';
 m.innerHTML=(data||[]).map(b=>`<div class=card onclick="ticket('${b.id}')"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div>${esc(show(b.ts))} — مقعد ${b.seat}</div>`).join('')||'<div class=msg>لا توجد تذاكر بعد</div>'}
-home();
+function shareT(id){const u=location.origin+location.pathname+'?t='+id;if(navigator.share)navigator.share({title:'تذكرة بوادينا',url:u}).catch(()=>{});else{navigator.clipboard.writeText(u);alert('تم نسخ رابط التذكرة')}}
+async function start(){const t=new URLSearchParams(location.search).get('t');if(t&&/^[0-9a-f-]{36}$/.test(t))return ticket(t);try{const a=JSON.parse(localStorage.tix||'[]');if(a.length){const{data}=await sb.rpc('get_bookings',{p_ids:a.slice(0,10)});const m={};(data||[]).forEach(x=>m[x.id]=x);const id=a.find(i=>m[i]&&(m[i].status=='pending'||m[i].status=='approved')&&m[i].ts>=nowIso());if(id)return ticket(id)}}catch(e){}home()}
+start();
 </script></body></html>

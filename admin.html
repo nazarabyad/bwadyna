@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>بوادينا - الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body>
+<header><h1>بوادينا - الإدارة</h1><button id=out onclick="sb.auth.signOut()" hidden>خروج</button></header><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script>
+const app=document.getElementById('app'),L={pending:'قيد المراجعة',approved:'مؤكدة',rejected:'مرفوضة',cancelled:'ملغاة'};let un=[],tab='b',rcs={},cache={};
+const clr=()=>{un.forEach(f=>f());un=[]};
+sb.auth.onAuthStateChange((ev,s)=>{if(ev=='TOKEN_REFRESHED')return;document.getElementById('out').hidden=!s;s?panel():login()});
+function login(){clr();app.innerHTML='<label>البريد</label><input id=e type=email><label>كلمة المرور</label><input id=p type=password><button class="btn" style="width:100%" onclick="go()">دخول</button><p id=m style="color:var(--bad)"></p>';
+window.go=async()=>{const{error}=await sb.auth.signInWithPassword({email:e.value,password:p.value});if(error)m.textContent='بيانات الدخول غير صحيحة'}}
+function panel(){clr();app.innerHTML=`<div class=tabs><button class="${tab=='b'?'on':''}" onclick="tab='b';panel()">الحجوزات</button><button class="${tab=='t'?'on':''}" onclick="tab='t';panel()">الرحلات</button><button class="${tab=='s'?'on':''}" onclick="tab='s';panel()">السعر والدفع</button></div><div id=c></div>`;({b:bookings,t:trips,s:settings})[tab]()}
+async function bookings(){
+const load=async()=>{const c=document.getElementById('c');const{data}=await sb.from('bookings').select('id,from_city,to_city,ts,seat,name,phone,price,status').order('created_at',{ascending:false}).limit(50);if(!c||tab!='b')return;
+cache={};(data||[]).forEach(b=>cache[b.id]=b);
+c.innerHTML=(data||[]).map(b=>{const i=b.id,live=b.status=='pending'||b.status=='approved';return `<div class=card><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div>${esc(show(b.ts))} — مقعد ${b.seat} — ${fmt(b.price)} جنيه<br>${esc(b.name)} — <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a><br>${rcs[i]?`<img class="rc big" src="${rcs[i]}" onclick="delete rcs['${i}'];reload()">`:`<button class="btn l" style="margin:6px 0" onclick="rc('${i}')">عرض الإشعار</button>`}<div class=row style="margin-top:8px">${b.status=='pending'?`<button class="btn g" onclick="st('${i}','approved')">قبول</button><button class="btn r" onclick="st('${i}','rejected')">رفض</button>`:''}${b.status=='approved'?`<button class="btn r" onclick="st('${i}','cancelled')">إلغاء التذكرة</button>`:''}${live?`<button class="btn l" onclick="ed('${i}')">تعديل الاسم والهاتف</button>`:''}</div></div>`}).join('')||'<div class=msg>لا توجد حجوزات</div>'};
+window.reload=load;await load();
+const ch=sb.channel('bk').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},load).subscribe();un.push(()=>sb.removeChannel(ch));
+window.st=async(i,s)=>{await sb.from('bookings').update({status:s}).eq('id',i);load()};
+window.rc=async i=>{const{data}=await sb.from('bookings').select('receipt').eq('id',i).single();rcs[i]=data.receipt;load()};
+window.ed=async i=>{const b=cache[i],n=prompt('الاسم',b.name);if(n===null)return;const p=prompt('الهاتف',b.phone);if(p===null)return;await sb.from('bookings').update({name:n,phone:p}).eq('id',i);load()}}
+async function trips(){const c=document.getElementById('c');
+c.innerHTML=`<div class=card><label>الاتجاه</label><select id=f><option value="أبوحمد">أبوحمد إلى عطبرة</option><option value="عطبرة">عطبرة إلى أبوحمد</option></select><label>التاريخ</label><input id=d type=date><label>الوقت</label><input id=h type=time value="07:00"><label>عدد المقاعد</label><input id=n type=number value=14><button class=btn style="width:100%" onclick="add()">إضافة رحلة</button></div><div id=ls></div>`;
+const list=async()=>{const{data}=await sb.from('trips').select('*').gte('ts',nowIso()).order('ts');const ls=document.getElementById('ls');if(!ls)return;ls.innerHTML=(data||[]).map(t=>`<div class=card><div class=row><span>${esc(t.from_city)} إلى ${esc(t.to_city)}<br><b>${esc(show(t.ts))}</b> — ${t.seats} مقعد</span><button class="btn r" onclick="del('${t.id}')">حذف</button></div></div>`).join('')};
+window.add=async()=>{if(!d.value||!h.value)return;const a=f.value;const{error}=await sb.from('trips').insert({from_city:a,to_city:a=='أبوحمد'?'عطبرة':'أبوحمد',ts:d.value+'T'+h.value,seats:+n.value||14});if(error)alert('تعذرت الإضافة');list()};
+window.del=async i=>{const{error}=await sb.from('trips').delete().eq('id',i);if(error)alert('على هذه الرحلة حجوزات، ألغِ الحجوزات أولًا');list()};
+list()}
+async function settings(){const c=document.getElementById('c'),{data}=await sb.from('settings').select('*').eq('id',1).maybeSingle(),s=data||{};
+c.innerHTML=`<label>سعر التذكرة (جنيه)</label><input id=pr type=number value="${s.price||100000}"><label>اسم البنك</label><input id=bn value="${esc(s.bank_name||'بنكك')}"><label>رقم الحساب</label><input id=ac value="${esc(s.account||'')}"><label>اسم صاحب الحساب</label><input id=an value="${esc(s.acc_name||'')}"><button class="btn g" style="width:100%" onclick="sv()">حفظ</button><p id=ok></p>`;
+window.sv=async()=>{const{error}=await sb.from('settings').upsert({id:1,price:+pr.value,bank_name:bn.value,account:ac.value,acc_name:an.value});ok.textContent=error?'تعذر الحفظ':'تم الحفظ'}}
+</script></body></html>

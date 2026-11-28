@@ -1,0 +1,44 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>بوادينا للسفريات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css"></head><body>
+<header><h1>بوادينا للسفريات</h1><button onclick="mine()">تذاكري</button></header><main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+<script>
+const app=document.getElementById('app');let price=100000,pay={},dir='أبوحمد',un=[];
+const clr=()=>{un.forEach(f=>f());un=[]};
+const poll=(f,ms)=>{f();const i=setInterval(f,ms);un.push(()=>clearInterval(i))};
+const J=t=>JSON.stringify(t).replace(/'/g,'&#39;');
+async function cfg(){const{data}=await sb.from('settings').select('*').eq('id',1).maybeSingle();if(data){pay=data;price=data.price}}
+async function home(){clr();await cfg();
+app.innerHTML=`<div class=tabs><button class="${dir=='أبوحمد'?'on':''}" onclick="dir='أبوحمد';home()">أبوحمد إلى عطبرة</button><button class="${dir=='عطبرة'?'on':''}" onclick="dir='عطبرة';home()">عطبرة إلى أبوحمد</button></div><div id=l class=msg>جارٍ التحميل…</div>`;
+poll(async()=>{const{data}=await sb.from('trips').select('*').eq('from_city',dir).gte('ts',nowIso()).order('ts');const l=document.getElementById('l');if(!l||!data)return;l.className='';
+l.innerHTML=data.length?data.map(t=>`<div class=card><div class=row><b>${esc(show(t.ts))}</b><span>${fmt(price)} جنيه</span></div><div class=row><span>${esc(t.from_city)} إلى ${esc(t.to_city)}</span><button class=btn onclick='seats(${J(t)})'>اختيار المقعد</button></div></div>`).join(''):'<div class=msg>لا توجد رحلات قادمة في هذا الاتجاه</div>'},10000)}
+function seats(t){clr();let sel=null,tk=new Set(),key=null;
+const draw=()=>{let m='';for(let i=1;i<=t.seats;i++){const x=tk.has(i);m+=`<button class="s ${x?'t':sel==i?'on':''}" ${x?'disabled':''} onclick="pick(${i})">${x?'محجوز<br>'+i:i}</button>`;if(i%4==2)m+='<i></i>'}
+app.innerHTML=`<button class="btn l" onclick="home()">رجوع</button><h3>${esc(t.from_city)} إلى ${esc(t.to_city)} — ${esc(show(t.ts))}</h3><div class=bus><div class=drv>السائق</div><div class=map>${m}</div></div><div class=bar><div class=row><span>${sel?'المقعد '+sel+' — '+fmt(price)+' جنيه':'اختر مقعدًا'}</span><button class=btn ${sel?'':'disabled'} onclick="form()">متابعة</button></div></div>`};
+window.pick=i=>{sel=i;draw()};window.form=()=>pform(t,sel);
+poll(async()=>{const{data}=await sb.from('taken_seats').select('seat').eq('trip_id',t.id);if(!data)return;const k=data.map(x=>x.seat).sort().join();if(k===key)return;key=k;tk=new Set(data.map(x=>x.seat));if(sel&&tk.has(sel))sel=null;draw()},4000)}
+function pform(t,s){clr();app.innerHTML=`<button class="btn l" onclick='seats(${J(t)})'>رجوع</button><h3>المقعد ${s} — ${fmt(price)} جنيه</h3>
+<div class=pay>حوّل <b>${fmt(price)}</b> جنيه عبر ${esc(pay.bank_name||'بنكك')}<br>رقم الحساب: <b>${esc(pay.account||'—')}</b><br>الاسم: ${esc(pay.acc_name||'—')}</div>
+<label>اسمك</label><input id=n><label>رقم هاتفك</label><input id=p type=tel><label>صورة إشعار التحويل</label><input id=f type=file accept="image/*">
+<button class="btn g" id=go style="width:100%" onclick="send()">إرسال الحجز</button><p id=e style="color:var(--bad)"></p>`;
+window.send=async()=>{const n=document.getElementById('n').value.trim(),p=document.getElementById('p').value.trim(),f=document.getElementById('f').files[0],e=document.getElementById('e');
+if(!n||!p||!f){e.textContent='اكتب الاسم والهاتف وارفع صورة الإشعار';return}
+const g=document.getElementById('go');g.disabled=true;e.textContent='';
+try{const r=await shrink(f),id=crypto.randomUUID();
+const{error}=await sb.from('bookings').insert({id,trip_id:t.id,seat:s,name:n,phone:p,receipt:r});
+if(error)throw error;const a=JSON.parse(localStorage.tix||'[]');a.unshift(id);localStorage.tix=JSON.stringify(a);ticket(id)}
+catch(x){g.disabled=false;e.textContent=x.code=='23505'?'هذا المقعد حُجز للتو، ارجع واختر مقعدًا آخر':'تعذر الحجز، حاول مرة أخرى'}}}
+const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.6))};i.onerror=no;i.src=URL.createObjectURL(f)});
+const L={pending:'قيد المراجعة',approved:'مؤكدة',rejected:'مرفوضة',cancelled:'ملغاة'};
+function ticket(id){clr();let last=null;poll(async()=>{const{data}=await sb.rpc('get_bookings',{p_ids:[id]});const b=data&&data[0];if(!data)return;
+if(!b){app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><div class=msg>التذكرة غير موجودة</div>';return}
+if(b.status===last)return;last=b.status;
+app.innerHTML=`<button class="btn l" onclick="home()">الرئيسية</button><div class=card style="margin-top:12px"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div><p>${esc(show(b.ts))}<br>المقعد: <b>${b.seat}</b><br>الاسم: ${esc(b.name)}<br>المبلغ: ${fmt(b.price)} جنيه</p>${b.status=='pending'?'<small>سيتم تأكيد حجزك بعد مراجعة الإشعار</small>':''}${b.status=='rejected'?'<small>تم رفض الحجز. تواصل معنا أو احجز من جديد</small>':''}</div>`},6000)}
+async function mine(){clr();const a=JSON.parse(localStorage.tix||'[]');app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><h3>تذاكري</h3><div id=m class=msg>جارٍ التحميل…</div>';
+const{data}=a.length?await sb.rpc('get_bookings',{p_ids:a}):{data:[]};const m=document.getElementById('m');m.className='';
+m.innerHTML=(data||[]).map(b=>`<div class=card onclick="ticket('${b.id}')"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div>${esc(show(b.ts))} — مقعد ${b.seat}</div>`).join('')||'<div class=msg>لا توجد تذاكر بعد</div>'}
+home();
+</script></body></html>

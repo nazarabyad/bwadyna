@@ -3,7 +3,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css"></head><body>
 <header><h1>بوادينا للسفريات</h1><button onclick="mine()">تذاكري</button></header><main id="app"></main>
+<div id="err" style="display:none;background:#b3392f;color:#fff;padding:10px;direction:ltr;font-size:13px;white-space:pre-wrap"></div>
+<script>window.onerror=function(m,s,l){var e=document.getElementById('err');e.style.display='block';e.textContent+=m+' @'+(s||'').split('/').pop()+':'+l+'\n'};window.addEventListener('unhandledrejection',function(v){var e=document.getElementById('err');e.style.display='block';e.textContent+=(v.reason&&v.reason.message||v.reason)+'\n'})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script src="supabase-config.js"></script>
 <script>
 const app=document.getElementById('app');let price=100000,pay={},dir='أبوحمد',un=[];

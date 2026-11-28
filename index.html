@@ -2,8 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>بوادينا للسفريات</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css"></head><body>
-<header><h1>بوادينا للسفريات</h1><button onclick="mine()">تذاكري</button></header><img src="banner.jpg" alt="شركة بوادينا" class="hero">
-<main id="app"></main>
+<header><h1 style="margin:0;line-height:0"><img src="logo.jpg" width="150" height="40" alt="بوادينا للسفريات" style="height:40px;width:auto;max-width:60vw;border-radius:8px;background:#fff;display:block"></h1><button onclick="mine()">تذاكري</button></header><main id="app"></main>
 <div id="err" style="display:none;background:#b3392f;color:#fff;padding:10px;direction:ltr;font-size:13px;white-space:pre-wrap"></div>
 <script>window.onerror=function(m,s,l){var e=document.getElementById('err');e.style.display='block';e.textContent+=m+' @'+(s||'').split('/').pop()+':'+l+'\n'};window.addEventListener('unhandledrejection',function(v){var e=document.getElementById('err');e.style.display='block';e.textContent+=(v.reason&&v.reason.message||v.reason)+'\n'})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

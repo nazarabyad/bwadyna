@@ -16,7 +16,7 @@ const J=t=>JSON.stringify(t).replace(/'/g,'&#39;');
 async function cfg(){const{data}=await sb.from('settings').select('*').eq('id',1).maybeSingle();if(data){pay=data;price=data.price}}
 async function home(){clr();await cfg();
 app.innerHTML=`<div class=tabs><button class="${dir=='أبوحمد'?'on':''}" onclick="dir='أبوحمد';home()">أبوحمد إلى عطبرة</button><button class="${dir=='عطبرة'?'on':''}" onclick="dir='عطبرة';home()">عطبرة إلى أبوحمد</button></div><div id=l class=msg>جارٍ التحميل…</div>`;
-poll(async()=>{const{data}=await sb.from('trips').select('*').eq('from_city',dir).gte('ts',nowIso()).order('ts');const l=document.getElementById('l');if(!l||!data)return;l.className='';
+poll(async()=>{const{data,error}=await sb.from('trips').select('*').eq('from_city',dir).gte('ts',nowIso()).order('ts');const l=document.getElementById('l');if(l&&error){l.className='msg';l.textContent='تعذر التحميل: '+error.message;return}if(!l||!data)return;l.className='';
 l.innerHTML=data.length?data.map(t=>`<div class=card><div class=row><b>${esc(show(t.ts))}</b><span>${fmt(price)} جنيه</span></div><div class=row><span>${esc(t.from_city)} إلى ${esc(t.to_city)}</span><button class=btn onclick='seats(${J(t)})'>اختيار المقعد</button></div></div>`).join(''):'<div class=msg>لا توجد رحلات قادمة في هذا الاتجاه</div>'},10000)}
 function seats(t){clr();let sel=null,tk=new Set(),key=null;
 const draw=()=>{let m='';for(let i=1;i<=t.seats;i++){const x=tk.has(i);m+=`<button class="s ${x?'t':sel==i?'on':''}" ${x?'disabled':''} onclick="pick(${i})">${x?'محجوز<br>'+i:i}</button>`;if(i%4==2)m+='<i></i>'}

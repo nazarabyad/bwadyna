@@ -2,7 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>بوادينا للسفريات</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css"></head><body>
-<header><h1>بوادينا للسفريات</h1><button onclick="mine()">تذاكري</button></header><main id="app"></main>
+<header><h1>بوادينا للسفريات</h1><button onclick="mine()">تذاكري</button></header><img src="banner.jpg" alt="شركة بوادينا" class="hero">
+<main id="app"></main>
 <div id="err" style="display:none;background:#b3392f;color:#fff;padding:10px;direction:ltr;font-size:13px;white-space:pre-wrap"></div>
 <script>window.onerror=function(m,s,l){var e=document.getElementById('err');e.style.display='block';e.textContent+=m+' @'+(s||'').split('/').pop()+':'+l+'\n'};window.addEventListener('unhandledrejection',function(v){var e=document.getElementById('err');e.style.display='block';e.textContent+=(v.reason&&v.reason.message||v.reason)+'\n'})</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -39,12 +40,29 @@ const shrink=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const k=
 const L={pending:'قيد المراجعة',approved:'مؤكدة',rejected:'مرفوضة',cancelled:'ملغاة'};
 function ticket(id){clr();let last=null;poll(async()=>{const{data}=await sb.rpc('get_bookings',{p_ids:[id]});const b=data&&data[0];if(!data)return;
 if(!b){app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><div class=msg>التذكرة غير موجودة</div>';return}
+window.cur=b;try{document.fonts.load('700 30px Tajawal')}catch(e){}
 if(b.status===last)return;last=b.status;
-app.innerHTML=`<button class="btn l" onclick="home()">حجز جديد</button><div class=card style="margin-top:12px"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div><p>رقم التذكرة: <b>#${b.id.slice(0,6).toUpperCase()}</b><br>${esc(show(b.ts))}<br>المقعد: <b>${b.seat}</b><br>الاسم: ${esc(b.name)}<br>المبلغ: ${fmt(b.price)} جنيه</p>${b.status=='pending'?'<small>سيتم تأكيد حجزك بعد مراجعة الإشعار</small>':''}<div style="margin-top:10px"><button class=btn onclick="shareT('${id}')">مشاركة التذكرة</button></div>${b.status=='rejected'?'<small>تم رفض الحجز. تواصل معنا أو احجز من جديد</small>':''}</div>`},6000)}
+app.innerHTML=`<button class="btn l" onclick="home()">حجز جديد</button><div class=card style="margin-top:12px"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div><p>رقم التذكرة: <b>#${b.id.slice(0,6).toUpperCase()}</b><br>${esc(show(b.ts))}<br>المقعد: <b>${b.seat}</b><br>الاسم: ${esc(b.name)}<br>المبلغ: ${fmt(b.price)} جنيه</p>${b.status=='pending'?'<small>سيتم تأكيد حجزك بعد مراجعة الإشعار</small>':''}<div style="margin-top:10px"><button class=btn onclick="shareT()">مشاركة التذكرة كصورة</button></div>${b.status=='rejected'?'<small>تم رفض الحجز. تواصل معنا أو احجز من جديد</small>':''}</div>`},6000)}
 async function mine(){clr();const a=JSON.parse(localStorage.tix||'[]');app.innerHTML='<button class="btn l" onclick="home()">الرئيسية</button><h3>تذاكري</h3><div id=m class=msg>جارٍ التحميل…</div>';
 const{data}=a.length?await sb.rpc('get_bookings',{p_ids:a}):{data:[]};const m=document.getElementById('m');m.className='';
 m.innerHTML=(data||[]).map(b=>`<div class=card onclick="ticket('${b.id}')"><div class=row><b>${esc(b.from_city)} إلى ${esc(b.to_city)}</b><span class="st ${b.status}">${L[b.status]}</span></div>${esc(show(b.ts))} — مقعد ${b.seat}</div>`).join('')||'<div class=msg>لا توجد تذاكر بعد</div>'}
-function shareT(id){const u=location.origin+location.pathname+'?t='+id;if(navigator.share)navigator.share({title:'تذكرة بوادينا',url:u}).catch(()=>{});else{navigator.clipboard.writeText(u);alert('تم نسخ رابط التذكرة')}}
+async function shareT(){const b=window.cur;if(!b)return;
+try{await document.fonts.load('700 30px Tajawal')}catch(e){}
+const W=800,H=1140,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+x.direction='rtl';x.textAlign='right';
+const rr=(a,b2,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(a,b2,w,h,r);else x.rect(a,b2,w,h);x.fill()};
+x.fillStyle='#eef3f4';x.fillRect(0,0,W,H);
+x.fillStyle='#0f3d4c';x.fillRect(0,0,W,150);
+x.fillStyle='#fff';x.font='700 54px Tajawal,sans-serif';x.fillText('بوادينا للسفريات',W-50,95);
+x.fillStyle='#fff';rr(30,190,W-60,H-240,28);
+x.fillStyle='#f2b705';x.fillRect(W-44,230,8,H-320);
+const col={approved:'#1e8a5a',pending:'#9a6b00',rejected:'#b3392f',cancelled:'#b3392f'};
+const rows=[['الرحلة',b.from_city+' إلى '+b.to_city],['الموعد',show(b.ts)],['المقعد',String(b.seat)],['اسم المسافر',b.name],['المبلغ',fmt(b.price)+' جنيه'],['رقم التذكرة','#'+b.id.slice(0,6).toUpperCase()],['الحالة',L[b.status]]];
+let y=300;rows.forEach(([k,v])=>{x.fillStyle='#567';x.font='400 30px Tajawal,sans-serif';x.fillText(k,W-80,y);x.fillStyle=k=='الحالة'?col[b.status]:'#10222a';x.font='700 40px Tajawal,sans-serif';x.fillText(v,W-80,y+54);y+=108});
+const code=b.id.slice(0,6).toUpperCase();
+c.toBlob(blob=>{const f=new File([blob],'ticket-'+code+'.png',{type:'image/png'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'تذكرة بوادينا'}).catch(()=>{})}
+else{const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=f.name;document.body.appendChild(l);l.click();l.remove()}},'image/png')}
 async function start(){const t=new URLSearchParams(location.search).get('t');if(t&&/^[0-9a-f-]{36}$/.test(t))return ticket(t);try{const a=JSON.parse(localStorage.tix||'[]');if(a.length){const{data}=await sb.rpc('get_bookings',{p_ids:a.slice(0,10)});const m={};(data||[]).forEach(x=>m[x.id]=x);const id=a.find(i=>m[i]&&(m[i].status=='pending'||m[i].status=='approved')&&m[i].ts>=nowIso());if(id)return ticket(id)}}catch(e){}home()}
 start();
 </script></body></html>

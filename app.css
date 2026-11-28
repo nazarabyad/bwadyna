@@ -22,3 +22,7 @@ label{font-weight:700}.pay{background:#fff7d6;border-radius:10px;padding:12px;ma
 .st{display:inline-block;padding:2px 10px;border-radius:20px;font-size:14px;font-weight:700;background:var(--mut)}
 .st.approved{background:var(--ok);color:#fff}.st.rejected,.st.cancelled{background:var(--bad);color:#fff}.st.pending{background:var(--bus)}
 .rc{width:90px;border-radius:8px;cursor:pointer}.rc.big{width:100%}.msg{text-align:center;color:#567;padding:20px}
+
+.hero{display:block;width:100%;max-width:480px;height:auto;margin:0 auto}
+
+.hero{display:block;width:100%;max-width:480px;height:auto;margin:0 auto}
